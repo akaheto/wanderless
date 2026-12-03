@@ -1,0 +1,123 @@
+# Medication price check
+
+Search a medication by **brand or generic name** and compare what it costs. It works in
+two ways:
+
+| | Live app (this folder) | Snapshot page |
+|---|---|---|
+| Prices | Fetched when you search | Collected the day it was built |
+| Drugs | Any drug RxNorm knows | 52 common ones (any name still gets site links) |
+| Runs on | Your computer (`npm start`) | Any browser or phone, no install |
+
+Both have the same search box, the same links to coupon sites, and the same "Prices you
+found" log.
+
+## Run the live app
+
+Needs [Node.js](https://nodejs.org) 18.17 or newer. Nothing to install.
+
+```bash
+cd rx-price-tracker
+npm start          # then open http://localhost:5178
+```
+
+Type a name such as `Lipitor 20 mg`, `metformin`, `Toprol XL` or `Eliquis`, choose how many
+pills (30 / 60 / 90), and press **Check prices**. Misspellings are usually corrected.
+
+## Where prices come from
+
+| Source | What it is | How it's used |
+|---|---|---|
+| [NIH RxNorm](https://lhncbc.nlm.nih.gov/RxNav/APIs/RxNormAPIs.html) | The US standard drug-name database | Turns a brand into its generic (and back), lists strengths |
+| [Mark Cuban Cost Plus Drugs](https://www.costplusdrugs.com) | Mail-order pharmacy with a public price list | Real prices: per-pill price × pills **+ $5 pharmacy fee + $5.25 shipping** (shipping is per order; fees as published in 2026, confirm at checkout) |
+| [Medicaid NADAC](https://data.medicaid.gov) | What pharmacies on average *pay* for a drug, updated weekly | A yardstick, not a price you can pay. A cash price close to it is a good deal. |
+
+If a source is down, the page says which one and why at the bottom. Results from the
+other sources still show.
+
+## The sites that don't allow automated lookups — how to check them yourself
+
+GoodRx, SingleCare, Optum Perks, WellRx, RxSaver, Blink Health, Amazon, Costco and Walmart
+don't allow scraping, and most show prices by ZIP code and pharmacy. The page gives a
+one-click link for each one, using the drug's generic name and, for coupon sites, its brand
+name too. Then:
+
+1. Open a site's link. If it lands on a "not found" or home page, type the generic name
+   shown on the button into that site's search box.
+2. Pick the **same form and strength** (e.g. *atorvastatin, tablet, 20 mg*) and the **same
+   quantity** as on the page. Prices for 30 and 90 pills differ a lot.
+3. Enter her **ZIP code**. Note the cheapest pharmacy that is convenient for her.
+4. Back on the page, press **Log a price** on that site's card, then fill in the pharmacy
+   (e.g. "GoodRx – Walgreens"), pill count and price. It joins the ranked list. A price
+   for a different quantity is scaled per pill.
+5. To use a coupon, show the coupon on the phone (or print it) at the pharmacy counter,
+   **instead of** her insurance card.
+
+Quick tips per site:
+
+- **GoodRx / SingleCare / Optum Perks / WellRx / RxSaver**: free; no account needed to see
+  prices. They often differ by $10+ for the same pharmacy, so check two or three.
+- **Amazon Pharmacy**: prices show after sign-in. Prime members can get RxPass (many
+  generics for one monthly fee). Check whether her state is included.
+- **Costco**: the pharmacy is open to non-members in most states. Call the pharmacy, or use
+  the drug-price lookup on costco.com.
+- **Walmart**: ask the pharmacist for the cash price and whether the drug is on the $4 /
+  $10 generic list.
+- **Her BCBS plan**: log in at the website printed on her card → Pharmacy → price a
+  medication. That shows her actual copay.
+
+Logged prices are saved in that browser only (localStorage). Use **Copy summary** to
+text the best options to her.
+
+## Medicare Part B + BCBS: read this before paying cash
+
+- **Part B covers almost no pills.** It covers drugs given in a doctor's office (shots,
+  infusions) and a short list of others. Everyday prescriptions are **Part D**.
+- Check which kind of BCBS plan she has:
+  - **Medicare Supplement (Medigap, e.g. Plan G)**: no drug coverage. Cash and coupon
+    prices are what she pays unless she adds a Part D plan.
+  - **Medicare Advantage with drugs (MAPD)** or a **BCBS Part D plan**: she has drug
+    coverage, so compare her copay with the cash price.
+  - If the card shows **Rx BIN / PCN** numbers, it includes drug coverage.
+- She can pay a coupon price instead of using Part D if it's cheaper. But cash purchases
+  don't count toward her Part D deductible or the yearly out-of-pocket cap ($2,100 in 2026).
+- Manufacturer copay cards can't be used with Medicare. **Extra Help**
+  (ssa.gov/extrahelp) can cut Part D costs on a limited income.
+- Open enrollment is **Oct 15 – Dec 7**. Use the
+  [Medicare Plan Finder](https://www.medicare.gov/plan-compare/) with her exact drug list.
+
+This is a shopping aid, not medical advice. Don't switch, split or stop a medication
+without her doctor or pharmacist.
+
+## Rebuild the snapshot page
+
+```bash
+npm run snapshot                      # default list of 52 common medications
+node scripts/build-snapshot.mjs Lipitor Eliquis metformin   # or your own list
+```
+
+This writes `dist/medication-prices-snapshot.html`, a single file that opens in any
+browser. Rebuild it every month or so, because prices change weekly.
+
+## Development
+
+```bash
+npm test     # 23 tests, no network needed (recorded API responses)
+```
+
+```
+server.mjs            local web server: the page + /api/search
+lib/rxnorm.mjs        brand ↔ generic, spelling, strengths
+lib/costplus.mjs      Cost Plus catalog (cached 1 h) and matching
+lib/nadac.mjs         latest weekly NADAC file, filtered by name
+lib/strength.mjs      "10 MG" / "10mg" / "10-20 MG" → one comparable key
+lib/search.mjs        runs all sources, reports each one's success or error
+public/index.html     the page (live and snapshot)
+public/sites.js       links for the coupon sites and pharmacies
+scripts/build-snapshot.mjs
+```
+
+Known limits: the Cost Plus endpoint says it's deprecated in favour of a newer API
+(api.costplusdrugs.com). When it stops answering, the page shows an error for that source.
+Coupon-site link formats are best guesses and may change. Use the site's search box if a
+link misses.

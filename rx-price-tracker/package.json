@@ -1,0 +1,15 @@
+{
+  "name": "rx-price-tracker",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Search a medication by brand or generic name and compare cash prices from public sources, plus links and a log for coupon sites you check by hand.",
+  "type": "module",
+  "engines": {
+    "node": ">=18.17"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test",
+    "snapshot": "node scripts/build-snapshot.mjs"
+  }
+}

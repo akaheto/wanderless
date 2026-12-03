@@ -1,0 +1,23 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { linksFor, slugify, SITES } from "../public/sites.js";
+
+test("drug names become URL slugs", () => {
+  assert.equal(slugify("atorvastatin"), "atorvastatin");
+  assert.equal(slugify("amlodipine / benazepril"), "amlodipine-benazepril");
+  assert.equal(slugify("Toprol XL"), "toprol-xl");
+});
+
+test("every site gets a link; coupon sites also get the brand page", () => {
+  const links = linksFor({ generic: "atorvastatin", brands: ["Lipitor"], queriedBrand: "Lipitor" });
+  assert.equal(links.length, SITES.length);
+  const goodrx = links.find((l) => l.id === "goodrx");
+  assert.equal(goodrx.url, "https://www.goodrx.com/atorvastatin");
+  assert.equal(goodrx.brandUrl, "https://www.goodrx.com/lipitor");
+  for (const l of links) assert.match(l.url, /^https:\/\//);
+});
+
+test("names with odd characters are encoded, not injected into the URL", () => {
+  const [, , , , , , amazon] = linksFor({ generic: 'a&b"<x>', brands: [] });
+  assert.ok(!amazon.url.includes("<") && !amazon.url.includes('"'));
+});

@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Medication price check</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+/* VOICE: calm, plain, trustworthy — a helper for an older parent; no alarm, no hype.
+   IDEA: the pharmacy shelf tag and prescription label — every price states what it is for.
+   PICTURE: the live result: one big "best price for 30" label above a ranked shelf of bars.
+   COLOUR and TYPE: white label stock, ink, prescription-bottle amber accent, Rx teal support; Atkinson Hyperlegible (made for low vision).
+   LAYOUT: one column of search → best price → ranked list → sites to check by hand → her insurance. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#10161c);--panel:light-dark(#f4f6f7,#18212a);--ink:light-dark(#13202b,#e9eef2);--mute:light-dark(#52606d,#9fb0bd);
+  --line:light-dark(#d9e0e5,#2a3743);--amber:light-dark(#b85c00,#f0a04b);--amberbg:light-dark(#fff3e3,#2b1e10);
+  --teal:light-dark(#0b6e79,#5cc3cf);--tealbg:light-dark(#e4f4f5,#0f2a2e);--bad:light-dark(#a3122a,#ff8a9a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,44px) max(5vw,16px)}.wrap{max-width:1040px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,44px);line-height:1.05;margin:0 0 6px;text-wrap:balance}
+h2{font-size:24px;line-height:1.2;margin:0 0 12px}h3{font-size:17px;margin:0 0 4px}
+p{margin:0 0 10px;max-width:68ch}.mute{color:var(--mute)}.small{font-size:14px}
+.num{white-space:nowrap;font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+header.band{border-bottom:1px solid var(--line);padding-bottom:18px}
+.mode{display:inline-block;font-size:14px;padding:3px 10px;border-radius:99px;background:var(--tealbg);color:var(--teal);margin-bottom:10px}
+.mode.snap{background:var(--amberbg);color:var(--amber)}
+form.search{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;margin-top:16px}
+input,select,textarea,button{font:inherit;font-size:17px;min-height:48px;border-radius:10px}
+input,select,textarea{border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 12px;width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+button{border:0;background:var(--ink);color:var(--bg);padding:0 20px;font-weight:700;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+button.link{background:none;color:var(--teal);padding:0 6px;min-height:44px;font-weight:700;text-decoration:underline}
+a{color:var(--teal);font-weight:700}
+.qty{display:flex;gap:6px;align-items:center}.qty input{width:88px}
+.hint{font-size:14px;color:var(--mute);margin-top:8px}
+.who{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;margin-bottom:14px}
+.who b{font-size:22px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 18px}
+.chip{min-height:44px;padding:0 14px;border-radius:99px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-weight:400}
+.chip[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:700}
+.tag{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 20px;align-items:end;border:2px solid var(--ink);border-radius:14px;padding:18px 20px;position:relative;background:var(--bg)}
+.tag::before{content:"";position:absolute;inset:0 auto 0 0;width:12px;border-radius:12px 0 0 12px;background:var(--amber)}
+.tag .big{font-size:clamp(40px,8vw,64px);line-height:1;font-weight:700}
+.tag .what{padding-left:8px}.yard{margin-top:12px;padding:12px 16px;border-radius:12px;background:var(--tealbg)}
+.rows{margin-top:18px;border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;gap:6px 16px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.bar{height:14px;border-radius:7px;background:var(--panel);overflow:hidden}.bar i{display:block;height:100%;background:var(--teal);border-radius:7px}
+.row.manual .bar i{background:var(--amber)}.row .price{text-align:right;font-size:20px;font-weight:700}
+.badge{font-size:13px;padding:1px 8px;border-radius:99px;border:1px solid var(--line);margin-left:6px;color:var(--mute);white-space:nowrap}
+.sites{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.site{border:1.5px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.site .acts{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;margin-top:auto}
+.site .acts a{min-height:44px;display:inline-flex;align-items:center}
+.grp{margin:20px 0 8px;font-size:15px;color:var(--mute);font-weight:700}
+.panel{background:var(--panel)}
+.logform{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;align-items:end}
+label{display:block;font-size:14px;font-weight:700;margin-bottom:4px}
+table{border-collapse:collapse;width:100%;margin-top:14px}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--mute)}td.r,th.r{text-align:right}
+.err{color:var(--bad);font-weight:700}.ok{color:var(--teal);font-weight:700}
+.empty{padding:28px;border:1.5px dashed var(--line);border-radius:14px;color:var(--mute)}
+details{border-top:1px solid var(--line);padding:12px 0}summary{cursor:pointer;font-weight:700;min-height:32px}
+ul{padding-left:20px;margin:6px 0}li{margin:4px 0;max-width:70ch}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;opacity:0;transition:opacity .2s}
+.toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}.bar i{transition:none}}
+.bar i{transition:width .35s ease}
+@media(max-width:600px){form.search{grid-template-columns:1fr 1fr}.tag{grid-template-columns:minmax(0,1fr)}.tag>div:last-child{text-align:left!important;padding-left:8px}form.search .name{grid-column:1/-1}
+  .row{grid-template-columns:minmax(0,1fr) auto}.row .bar{grid-column:1/-1;grid-row:2}
+  table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <span class="mode" id="mode">Live prices</span>
+  <h1>Medication price check</h1>
+  <p class="mute">Type a brand or generic name. You get live prices where sources allow it, and links to check the coupon sites yourself.</p>
+  <form class="search" id="searchForm" autocomplete="off">
+    <div class="name"><label for="q">Medication (brand or generic, strength optional)</label>
+      <input id="q" name="q" list="known" placeholder="e.g. Lipitor 20 mg, or metformin" required></div>
+    <div><label for="qty">How many pills</label>
+      <select id="qty"><option>30</option><option>60</option><option selected>90</option><option value="other">Other…</option></select></div>
+    <div><label for="go">&nbsp;</label><button id="go" type="submit">Check prices</button></div>
+    <div class="qty" id="qtyOtherBox" hidden><label for="qtyOther" class="small">Number</label><input id="qtyOther" type="number" min="1" max="1000" value="45"></div>
+  </form>
+  <datalist id="known"></datalist>
+  <p class="hint" id="recent"></p>
+</div></header>
+
+<main>
+<section class="band" id="resultBand"><div class="wrap" id="result">
+  <div class="empty">Search above to see prices. Try <button class="link" data-try="Lipitor 20 mg">Lipitor 20 mg</button>, <button class="link" data-try="metformin">metformin</button> or <button class="link" data-try="Eliquis">Eliquis</button>.</div>
+</div></section>
+
+<section class="band panel" id="sitesBand" hidden><div class="wrap">
+  <h2>Check these yourself</h2>
+  <p>These sites don't allow automated price lookups, and most price by her ZIP code and pharmacy. Open each one, then log the price you see. It joins the list above.</p>
+  <div id="sites"></div>
+</div></section>
+
+<section class="band" id="logBand" hidden><div class="wrap">
+  <h2>Prices you found</h2>
+  <form class="logform" id="logForm">
+    <div><label for="lSite">Where</label><input id="lSite" list="siteNames" required placeholder="GoodRx – Walgreens"></div>
+    <div><label for="lStrength">Strength</label><select id="lStrength"></select></div>
+    <div><label for="lQty">Pills</label><input id="lQty" type="number" min="1" value="30" required></div>
+    <div><label for="lPrice">Price ($)</label><input id="lPrice" type="number" min="0" step="0.01" required placeholder="12.40"></div>
+    <div><label for="lNote">Note (optional)</label><input id="lNote" placeholder="coupon code, pharmacy address…"></div>
+    <div><button type="submit">Add price</button></div>
+  </form>
+  <datalist id="siteNames"></datalist>
+  <div id="logTable"></div>
+  <p style="margin-top:12px"><button class="ghost" id="copyBtn" type="button">Copy summary to text her</button></p>
+</div></section>
+
+<section class="band panel"><div class="wrap">
+  <h2>Before she pays: Medicare Part B + BCBS</h2>
+  <p><b>Part B does not cover most pills.</b> It covers drugs given in a doctor's office or clinic (shots, infusions) and a short list of others. Everyday prescriptions are covered by <b>Part D</b>, if she has it.</p>
+  <details open><summary>Find out what her BCBS card covers</summary><ul>
+    <li><b>Medicare Supplement (Medigap, e.g. "Plan G")</b>: no drug coverage. She needs a separate Part D plan or pays cash. Cash is where this page helps most.</li>
+    <li><b>Medicare Advantage with drugs</b> (card says "MAPD" or "Medicare Advantage") or a <b>BCBS Part D plan</b>: has drug coverage. Check her copay on the BCBS member site.</li>
+    <li>If the card shows <b>Rx BIN / PCN / Group</b> numbers, it has drug coverage. Call the number on the back to be sure.</li>
+  </ul></details>
+  <details><summary>Cash price vs. her Part D copay</summary><ul>
+    <li>She can pay a cash or coupon price <i>instead of</i> using Part D if it's cheaper. Ask the pharmacist to check both.</li>
+    <li>Cash purchases don't count toward her Part D deductible or the yearly out-of-pocket cap ($2,100 in 2026). For a costly brand drug, using Part D is often better over the year.</li>
+    <li>Manufacturer copay cards can't be used with Medicare. Patient assistance programs (links above) sometimes can.</li>
+    <li>On a limited income? Ask about <b>Extra Help</b> (ssa.gov/extrahelp). It can cut Part D costs to a few dollars.</li>
+    <li>Medicare open enrollment runs Oct 15 – Dec 7 each year. The Plan Finder compares plans using her exact drug list.</li>
+  </ul></details>
+  <details><summary>Ways to pay less, whatever her coverage</summary><ul>
+    <li>A 90-day supply usually costs less per pill, and Cost Plus charges its fees once per order.</li>
+    <li>Ask the doctor whether a generic, or a cheaper drug in the same class, would work.</li>
+    <li>Prices change weekly. Re-check before each refill.</li>
+  </ul></details>
+</div></section>
+
+<footer class="band"><div class="wrap small mute" id="sourcesBox">
+  <p><b>Where the numbers come from.</b> Names: NIH RxNorm. Prices: Mark Cuban Cost Plus Drugs' public price list (pharmacy fee + shipping added per their published formula; confirm at checkout). Yardstick: Medicaid NADAC, the average a pharmacy pays to buy the drug, updated weekly. Coupon-site prices are only what you enter. This is a shopping aid, not medical advice. Never switch or split a medication without asking her doctor or pharmacist.</p>
+  <div id="sourceStatus"></div>
+</div></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script type="application/json" id="snapshot">null</script>
+<script type="module">
+import { SITES, GROUPS, linksFor, slugify } from "./sites.js"; // @@SITES@@
+{
+const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const usd = (n) => "$" + (n < 10 ? n.toFixed(2) : n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+const SNAP = JSON.parse($("snapshot").textContent || "null");
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem("rxp:" + k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("rxp:" + k, JSON.stringify(v)); return true; } catch { return false; } },
+};
+let state = { res: null, strength: null };
+
+function strengthLabel(key) {
+  if (!key) return "Unknown strength";
+  const [main, er] = key.split("|");
+  const m = main.match(/^([\d./]+)(.*)$/);
+  if (!m) return main;
+  return `${m[1]} ${m[2].replace(/^unt/, "units").replace("/ml", " per mL")}`.trim() + (er ? " ER" : "");
+}
+const keyNum = (k) => parseFloat(k) || 0;
+function splitQuery(raw) {
+  const t = String(raw || "").replace(/\s+/g, " ").trim();
+  const m = t.match(/\s(\d[\d.\/\s-]*\s*(?:mg|mcg|meq|g|ml|units?|%))\b.*$/i);
+  return m ? { name: t.slice(0, m.index).trim(), hint: m[1].replace(/\s+/g, "").toLowerCase() } : { name: t, hint: null };
+}
+const qtyNow = () => ($("qty").value === "other" ? Math.max(1, Math.min(1000, Number($("qtyOther").value) || 30)) : Number($("qty").value));
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("on"); setTimeout(() => t.classList.remove("on"), 2200); }
+
+// ---------- data ----------
+async function lookup(raw) {
+  if (!SNAP) {
+    const r = await fetch("/api/search?q=" + encodeURIComponent(raw));
+    const body = await r.json().catch(() => ({ error: `Server answered HTTP ${r.status}` }));
+    if (!r.ok) throw new Error(body.error || `Server answered HTTP ${r.status}`);
+    return body;
+  }
+  const { name, hint } = splitQuery(raw);
+  const n = name.toLowerCase();
+  const i = SNAP.index[n] ?? Object.entries(SNAP.index).find(([k]) => k.startsWith(n) || n.startsWith(k))?.[1];
+  if (i === undefined) {
+    return { drug: { found: false, query: name, generic: name, brands: [], snapshotMiss: true }, offers: [], sources: SNAP.sources };
+  }
+  const hit = SNAP.drugs[i];
+  const drug = { ...hit.drug, query: name, strengthHintKey: hint ? hint.replace(/(\d)-(\d)/g, "$1/$2") : null };
+  drug.queriedBrand = hit.drug.brands.find((b) => b.toLowerCase() === n) || hit.drug.brands.find((b) => n.startsWith(b.toLowerCase() + " ")) || null;
+  drug.matchedAs = drug.queriedBrand ? "brand" : "generic";
+  return { drug, offers: hit.offers, sources: SNAP.sources, generatedAt: SNAP.generatedAt };
+}
+
+// ---------- manual log ----------
+const logKey = (drug) => "log:" + slugify(drug.generic || drug.query);
+const getLog = () => (state.res ? store.get(logKey(state.res.drug), []) : []);
+function manualOffers() {
+  return getLog().map((e) => ({ source: "manual", seller: e.site, description: e.note || "Entered by you", brandOrGeneric: "", strengthKey: e.strengthKey, perUnit: e.price / e.qty, fixedFees: 0, feeNote: `you saw ${usd(e.price)} for ${e.qty} on ${e.date}`, kind: "manual", id: e.id }));
+}
+
+// ---------- render ----------
+function strengthKeys() {
+  const { drug, offers } = state.res;
+  const keys = new Set([...offers, ...manualOffers()].map((o) => o.strengthKey).filter(Boolean));
+  if (keys.size === 0) (drug.products || []).forEach((p) => p.strengthKey && keys.add(p.strengthKey));
+  return [...keys].sort((a, b) => a.includes("|") - b.includes("|") || a.includes("/ml") - b.includes("/ml") || keyNum(a) - keyNum(b));
+}
+function pickStrength(keys) {
+  const { drug, offers } = state.res;
+  if (state.strength && keys.includes(state.strength)) return state.strength;
+  const h = drug.strengthHintKey;
+  if (h) { const exact = keys.find((k) => k === h) || keys.find((k) => k.split("|")[0] === h); if (exact) return exact; }
+  const buy = offers.filter((o) => o.kind === "buyable").map((o) => o.strengthKey);
+  // "Toprol XL", "metformin ER": start on the long-acting version.
+  const wantsER = /\b(er|xr|xl|sr|cr|la|24 ?hr)\b/i.test(state.raw || "");
+  const pool = wantsER && keys.some((k) => k.endsWith("|ER")) ? keys.filter((k) => k.endsWith("|ER")) : keys;
+  return pool.find((k) => buy.includes(k)) || pool[0] || null;
+}
+
+function render() {
+  const { drug, offers, sources } = state.res;
+  const qty = qtyNow();
+  const box = $("result");
+  $("sitesBand").hidden = $("logBand").hidden = false;
+  renderSites(drug);
+  renderSources(sources);
+
+  if (!drug.found && !drug.snapshotMiss) {
+    const sug = (drug.suggestions || []).map((s) => `<button class="link" data-try="${esc(s)}">${esc(s)}</button>`).join(", ");
+    box.innerHTML = `<div class="empty"><b>RxNorm doesn't recognise “${esc(drug.query)}”.</b> ${drug.reason ? esc(drug.reason) : ""} ${sug ? "Did you mean " + sug + "?" : "Check the spelling on the bottle."}<br>The links below still search the coupon sites for what you typed.</div>`;
+    renderLogForm([]);
+    return;
+  }
+  const keys = strengthKeys();
+  state.strength = pickStrength(keys);
+  const sel = state.strength;
+  const all = [...offers, ...manualOffers()].filter((o) => o.strengthKey === sel);
+  const ranked = all.filter((o) => o.kind !== "benchmark").map((o) => ({ ...o, total: o.perUnit * qty + o.fixedFees })).sort((a, b) => a.total - b.total);
+  const yard = all.filter((o) => o.kind === "benchmark");
+  const yardG = yard.filter((o) => o.brandOrGeneric === "Generic").sort((a, b) => a.perUnit - b.perUnit)[0];
+  const yardB = yard.filter((o) => o.brandOrGeneric === "Brand").sort((a, b) => a.perUnit - b.perUnit)[0];
+  const max = Math.max(...ranked.map((o) => o.total), 1);
+  const best = ranked[0];
+
+  const who = drug.snapshotMiss
+    ? `<div class="who"><b>${esc(drug.query)}</b><span class="mute">isn't in this snapshot. Use the links below, or run the live app.</span></div>`
+    : `<div class="who"><b>${esc(drug.queriedBrand || drug.generic)}</b>${drug.queriedBrand ? `<span>generic name: <b>${esc(drug.generic)}</b></span>` : ""}${drug.corrected ? `<span class="mute">(searched “${esc(drug.corrected)}”)</span>` : ""}<span class="mute">${drug.brands.length ? "Brand names: " + esc(drug.brands.join(", ")) : "No brand names listed"}</span></div>`;
+  const chips = keys.length ? `<div class="chips" role="group" aria-label="Strength">${keys.map((k) => `<button class="chip" data-k="${esc(k)}" aria-pressed="${k === sel}">${esc(strengthLabel(k))}</button>`).join("")}</div>` : "";
+  const tag = best
+    ? `<div class="tag"><div class="what"><div class="mute">Lowest price found for ${qty} × ${esc(strengthLabel(sel))}</div><div class="big num">${usd(best.total)}</div><div><b>${esc(best.seller)}</b>${best.url ? ` · <a href="${esc(best.url)}" target="_blank" rel="noopener">open</a>` : ""}</div></div><div class="small mute" style="text-align:right">${esc(best.feeNote)}<br><span class="num">${usd(best.perUnit)}</span> per pill${best.fixedFees ? " + fees" : ""}</div></div>`
+    : `<div class="empty">No live price for ${esc(strengthLabel(sel) || "this drug")} yet. Check the sites below and log what you find.</div>`;
+  const yardHtml = yardG || yardB
+    ? `<div class="yard"><b>Yardstick:</b> pharmacies pay about ${yardG ? `<b class="num">${usd(yardG.perUnit * qty)}</b> for ${qty} generic` : ""}${yardG && yardB ? " and " : ""}${yardB ? `<b class="num">${usd(yardB.perUnit * qty)}</b> for ${qty} brand-name` : ""} <span class="small mute">(NADAC, ${esc(state.res.sources?.find((s) => s.id === "nadac")?.asOf || "")})</span>. A cash price within a few dollars of this is a good deal.</div>`
+    : "";
+  const rows = ranked.map((o) => `<div class="row ${o.kind}"><div><b>${esc(o.seller)}</b>${o.brandOrGeneric ? `<span class="badge">${esc(o.brandOrGeneric)}</span>` : ""}${o.mailOrder ? '<span class="badge">mail order</span>' : ""}<div class="small mute">${esc(o.description)}${o.kind === "manual" ? ` · ${esc(o.feeNote)}${o.total && qty !== getLog().find((e) => e.id === o.id)?.qty ? " (scaled to " + qty + ")" : ""}` : ""}</div></div><div class="bar" aria-hidden="true"><i style="width:${Math.max(3, (o.total / max) * 100).toFixed(1)}%"></i></div><div class="price num">${usd(o.total)}${o.url ? `<div class="small"><a href="${esc(o.url)}" target="_blank" rel="noopener">view</a></div>` : ""}</div></div>`).join("");
+  box.innerHTML = `${who}${chips}${tag}${yardHtml}<div class="rows">${rows || ""}</div>${ranked.length < 3 ? '<p class="hint">Few prices so far. The coupon sites below usually add several local options.</p>' : ""}`;
+  renderLogForm(keys);
+}
+
+function renderSites(drug) {
+  const links = linksFor({ generic: drug.generic || drug.query, brands: drug.brands || [], queriedBrand: drug.queriedBrand });
+  let html = "";
+  for (const [g, title] of Object.entries(GROUPS)) {
+    const items = links.filter((l) => l.group === g);
+    html += `<div class="grp">${esc(title)}</div><div class="sites">${items.map((l) => `<div class="site"><h3>${esc(l.name)}</h3><div class="small mute">${esc(l.note)}</div><div class="acts"><a href="${esc(l.url)}" target="_blank" rel="noopener">${g === "coupon" || g === "pharmacy" ? "Open " + esc(l.searchFor) : "Open"}</a>${l.brandUrl ? `<a href="${esc(l.brandUrl)}" target="_blank" rel="noopener">${esc(l.brand)}</a>` : ""}${g === "coupon" || g === "pharmacy" ? `<button class="link" data-log="${esc(l.name)}">Log a price</button>` : ""}</div></div>`).join("")}</div>`;
+  }
+  $("sites").innerHTML = html;
+  $("siteNames").innerHTML = SITES.map((s) => `<option value="${esc(s.name)}">`).join("");
+}
+
+function renderLogForm(keys) {
+  const sel = $("lStrength");
+  const prev = sel.value;
+  sel.innerHTML = keys.map((k) => `<option value="${esc(k)}">${esc(strengthLabel(k))}</option>`).join("") + '<option value="">Other / not sure</option>';
+  sel.value = keys.includes(state.strength) ? state.strength : prev || "";
+  $("lQty").value = qtyNow();
+  const log = getLog();
+  $("logTable").innerHTML = log.length
+    ? `<table class="stack"><thead><tr><th>Where</th><th>Strength</th><th class="r">Pills</th><th class="r">Price</th><th class="r">Per pill</th><th>Date</th><th></th></tr></thead><tbody>${log.map((e) => `<tr><td>${esc(e.site)}${e.note ? `<div class="small mute">${esc(e.note)}</div>` : ""}</td><td>${esc(strengthLabel(e.strengthKey))}</td><td class="r num">${esc(e.qty)}</td><td class="r num">${usd(e.price)}</td><td class="r num">${usd(e.price / e.qty)}</td><td class="num">${esc(e.date)}</td><td><button class="link" data-del="${esc(e.id)}">Remove</button></td></tr>`).join("")}</tbody></table>`
+    : `<p class="hint">Nothing logged for ${esc(state.res.drug.generic || state.res.drug.query)} yet.${store.set("probe", 1) ? "" : " (This browser isn't saving entries, so they'll be lost when the page closes.)"}</p>`;
+}
+
+function renderSources(sources) {
+  const list = (sources || []).map((s) => s.ok ? `<span class="ok">✓ ${esc(s.name)}</span> <span class="num">${esc(s.asOf || "")}</span>` : `<span class="err">✗ ${esc(s.name)}: ${esc(s.error)}</span>`).join(" &nbsp; ");
+  $("sourceStatus").innerHTML = list ? `<p>${SNAP ? `Snapshot taken ${esc(SNAP.generatedAt.slice(0, 10))}. ` : ""}${list}</p>` : "";
+}
+
+function renderRecent() {
+  const r = store.get("recent", []);
+  $("recent").innerHTML = r.length ? "Recent: " + r.map((q) => `<button class="link" data-try="${esc(q)}">${esc(q)}</button>`).join(" ") : "";
+}
+
+// ---------- actions ----------
+async function run(raw) {
+  raw = raw.trim();
+  if (!raw) return;
+  $("q").value = raw;
+  $("go").disabled = true;
+  $("result").innerHTML = `<div class="empty" aria-live="polite">Looking up “${esc(raw)}”…</div>`;
+  try {
+    state = { res: await lookup(raw), strength: null, raw };
+    store.set("recent", [raw, ...store.get("recent", []).filter((x) => x.toLowerCase() !== raw.toLowerCase())].slice(0, 6));
+    renderRecent();
+    render();
+  } catch (err) {
+    $("result").innerHTML = `<div class="empty"><span class="err">The search failed:</span> ${esc(err.message)}<br>If the local server stopped, restart it with <code>npm start</code>.</div>`;
+  } finally {
+    $("go").disabled = false;
+  }
+}
+
+$("searchForm").addEventListener("submit", (e) => { e.preventDefault(); run($("q").value); });
+$("qty").addEventListener("change", () => { $("qtyOtherBox").hidden = $("qty").value !== "other"; store.set("qty", $("qty").value); if (state.res) render(); });
+$("qtyOther").addEventListener("input", () => state.res && render());
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("button");
+  if (!t) return;
+  if (t.dataset.try) run(t.dataset.try);
+  else if (t.dataset.k) { state.strength = t.dataset.k; render(); }
+  else if (t.dataset.log) { $("lSite").value = t.dataset.log + " – "; $("logBand").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); $("lSite").focus(); }
+  else if (t.dataset.del) { store.set(logKey(state.res.drug), getLog().filter((x) => x.id !== t.dataset.del)); render(); }
+});
+$("logForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (!state.res) return;
+  const qty = Number($("lQty").value), price = Number($("lPrice").value);
+  if (!(qty > 0) || !(price >= 0)) return;
+  const d = new Date();
+  const entry = { id: String(d.getTime()), site: $("lSite").value.trim(), strengthKey: $("lStrength").value || null, qty, price, note: $("lNote").value.trim(), date: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` };
+  if (!store.set(logKey(state.res.drug), [...getLog(), entry])) toast("This browser won't save it. It stays only until you close the page.");
+  $("lPrice").value = $("lNote").value = "";
+  if (entry.strengthKey) state.strength = entry.strengthKey;
+  render();
+  toast("Price added");
+});
+$("copyBtn").addEventListener("click", async () => {
+  if (!state.res) return;
+  const qty = qtyNow(), sel = state.strength, d = state.res.drug;
+  const lines = [...state.res.offers, ...manualOffers()].filter((o) => o.strengthKey === sel && o.kind !== "benchmark").map((o) => ({ ...o, total: o.perUnit * qty + o.fixedFees })).sort((a, b) => a.total - b.total).slice(0, 6).map((o) => `• ${o.seller}: ${usd(o.total)}`);
+  const text = `${d.queriedBrand ? d.queriedBrand + " (generic " + d.generic + ")" : d.generic || d.query} ${strengthLabel(sel)}, ${qty} pills:\n${lines.join("\n") || "no prices yet"}`;
+  try { await navigator.clipboard.writeText(text); toast("Copied. Paste it into a text."); } catch { toast("Copy was blocked. Select the prices and copy them by hand."); }
+});
+
+if (SNAP) {
+  $("mode").textContent = `Snapshot of ${SNAP.drugs.length} common medications · ${SNAP.generatedAt.slice(0, 10)}`;
+  $("mode").classList.add("snap");
+  $("known").innerHTML = Object.keys(SNAP.index).sort().map((k) => `<option value="${esc(k)}">`).join("");
+}
+const savedQty = store.get("qty", null);
+if (savedQty) { $("qty").value = savedQty; $("qtyOtherBox").hidden = savedQty !== "other"; }
+renderRecent();
+}
+</script>
+</body>
+</html>
