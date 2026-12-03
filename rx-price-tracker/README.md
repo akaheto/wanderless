@@ -24,6 +24,24 @@ npm start          # then open http://localhost:5178
 Type a name such as `Lipitor 20 mg`, `metformin`, `Toprol XL` or `Eliquis`, choose how many
 pills (30 / 60 / 90), and press **Check prices**. Misspellings are usually corrected.
 
+## Run it in the cloud (Vercel, password-protected)
+
+Live at **https://medication-price-check.vercel.app** (Vercel project
+`medication-price-check`). Your browser asks for a password once; **any user name works**.
+
+- The password is the `APP_PASSWORD` environment variable. To change it: Vercel →
+  `medication-price-check` → Settings → Environment Variables → `APP_PASSWORD` → Edit →
+  Save, then Deployments → the latest one → ⋯ → **Redeploy**. A new value only takes
+  effect after a redeploy.
+- If `APP_PASSWORD` is ever missing, the site shows nothing but a "locked" message. It
+  never runs open.
+- Every address, including the page's own files, goes through the password check
+  (`vercel.json` sends all requests to `api/app.mjs`).
+- Vercel's own "Password Protection" setting is a paid add-on and isn't used.
+
+To deploy a new version: update the files and redeploy the project (Vercel CLI from this
+folder: `vercel deploy --prod`).
+
 ## Where prices come from
 
 | Source | What it is | How it's used |
@@ -102,11 +120,13 @@ browser. Rebuild it every month or so, because prices change weekly.
 ## Development
 
 ```bash
-npm test     # 23 tests, no network needed (recorded API responses)
+npm test     # 28 tests, no network needed (recorded API responses)
 ```
 
 ```
-server.mjs            local web server: the page + /api/search
+server.mjs            local web server (uses lib/app.mjs)
+api/app.mjs           Vercel function (uses lib/app.mjs)
+lib/app.mjs           request handler + password check
 lib/rxnorm.mjs        brand ↔ generic, spelling, strengths
 lib/costplus.mjs      Cost Plus catalog (cached 1 h) and matching
 lib/nadac.mjs         latest weekly NADAC file, filtered by name
