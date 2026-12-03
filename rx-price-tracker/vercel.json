@@ -1,0 +1,7 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "routes": [{ "src": "/(.*)", "dest": "/api/app" }],
+  "functions": {
+    "api/app.mjs": { "includeFiles": "public/**", "maxDuration": 60 }
+  }
+}
