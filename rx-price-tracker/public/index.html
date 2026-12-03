@@ -264,11 +264,13 @@ function render() {
 }
 
 function renderSites(drug) {
-  const links = linksFor({ generic: drug.generic || drug.query, brands: drug.brands || [], queriedBrand: drug.queriedBrand });
+  const offers = state.res.offers || [];
+  const brandOnly = offers.length > 0 && offers.every((o) => o.brandOrGeneric === "Brand");
+  const links = linksFor({ generic: drug.generic || drug.query, brands: drug.brands || [], queriedBrand: drug.queriedBrand }, { brandOnly });
   let html = "";
   for (const [g, title] of Object.entries(GROUPS)) {
     const items = links.filter((l) => l.group === g);
-    html += `<div class="grp">${esc(title)}</div><div class="sites">${items.map((l) => `<div class="site"><h3>${esc(l.name)}</h3><div class="small mute">${esc(l.note)}</div><div class="acts"><a href="${esc(l.url)}" target="_blank" rel="noopener">${g === "coupon" || g === "pharmacy" ? "Open " + esc(l.searchFor) : "Open"}</a>${l.brandUrl ? `<a href="${esc(l.brandUrl)}" target="_blank" rel="noopener">${esc(l.brand)}</a>` : ""}${g === "coupon" || g === "pharmacy" ? `<button class="link" data-log="${esc(l.name)}">Log a price</button>` : ""}</div></div>`).join("")}</div>`;
+    html += `<div class="grp">${esc(title)}</div><div class="sites">${items.map((l) => `<div class="site"><h3>${esc(l.name)}</h3><div class="small mute">${esc(l.note)}</div><div class="acts"><a href="${esc(l.url)}" target="_blank" rel="noopener">${g === "coupon" || g === "pharmacy" ? "Open " + esc(l.searchFor) : "Open"}</a>${l.brandUrl ? `<a href="${esc(l.brandUrl)}" target="_blank" rel="noopener">${esc(l.brand)}</a>` : ""}${l.searchUrl ? `<a href="${esc(l.searchUrl)}" target="_blank" rel="noopener">Search</a>` : ""}${g === "coupon" || g === "pharmacy" ? `<button class="link" data-log="${esc(l.name)}">Log a price</button>` : ""}</div></div>`).join("")}</div>`;
   }
   $("sites").innerHTML = html;
   $("siteNames").innerHTML = SITES.map((s) => `<option value="${esc(s.name)}">`).join("");

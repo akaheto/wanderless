@@ -23,7 +23,7 @@ const DEFAULT = [
   "levothyroxine", "omeprazole", "pantoprazole", "famotidine",
   "Eliquis", "Xarelto", "clopidogrel", "warfarin",
   "gabapentin", "sertraline", "escitalopram", "citalopram", "duloxetine", "trazodone", "bupropion", "mirtazapine", "buspirone", "venlafaxine",
-  "donepezil", "memantine", "tamsulosin", "finasteride", "oxybutynin",
+  "donepezil", "memantine", "tamsulosin", "finasteride", "oxybutynin", "Gemtesa", "Myrbetriq",
   "alendronate", "allopurinol", "meloxicam", "prednisone", "montelukast", "potassium chloride", "levetiracetam",
 ];
 

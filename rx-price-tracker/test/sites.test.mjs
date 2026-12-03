@@ -21,3 +21,17 @@ test("names with odd characters are encoded, not injected into the URL", () => {
   const [, , , , , , amazon] = linksFor({ generic: 'a&b"<x>', brands: [] });
   assert.ok(!amazon.url.includes("<") && !amazon.url.includes('"'));
 });
+
+test("a drug sold only as a brand links to the brand page first (vibegron → Gemtesa)", () => {
+  const links = linksFor({ generic: "vibegron", brands: ["Gemtesa"] }, { brandOnly: true });
+  const goodrx = links.find((l) => l.id === "goodrx");
+  assert.equal(goodrx.url, "https://www.goodrx.com/gemtesa");
+  assert.equal(goodrx.brandUrl, "https://www.goodrx.com/vibegron");
+  assert.match(goodrx.searchUrl, /site%3Agoodrx\.com%20Gemtesa/);
+});
+
+test("when a generic is sold, the generic page stays first", () => {
+  const [goodrx] = linksFor({ generic: "atorvastatin", brands: ["Lipitor"] });
+  assert.equal(goodrx.url, "https://www.goodrx.com/atorvastatin");
+  assert.equal(goodrx.brandUrl, "https://www.goodrx.com/lipitor");
+});
