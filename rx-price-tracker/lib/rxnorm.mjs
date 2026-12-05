@@ -62,12 +62,15 @@ export async function resolveDrug(rawQuery, { fetchJson }) {
   if (!self) throw new Error(`RxNorm has no details for concept ${rxcui}`);
 
   let ingredients;
+  let ingredientRxcuis;
   let generic;
   if (self.tty === "IN") {
     ingredients = [self.name];
+    ingredientRxcuis = [rxcui];
     generic = self.name;
   } else {
     ingredients = conceptsOf(related, "IN").map((c) => c.name);
+    ingredientRxcuis = conceptsOf(related, "IN").map((c) => c.rxcui);
     const min = conceptsOf(related, "MIN")[0]?.name;
     if (self.tty === "MIN") generic = self.name;
     else generic = min ?? ingredients.join(" / ");
@@ -104,6 +107,7 @@ export async function resolveDrug(rawQuery, { fetchJson }) {
     queriedBrand,
     generic,
     ingredients,
+    ingredientRxcuis,
     brands,
     products,
   };

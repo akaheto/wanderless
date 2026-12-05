@@ -35,6 +35,14 @@ const RX = {
       ],
     },
   },
+  "rxclass/class/byRxcui.json?rxcui=83367&relaSource=ATC": { rxclassDrugInfoList: { rxclassDrugInfo: [
+    { minConcept: { name: "amlodipine / atorvastatin" }, rxclassMinConceptItem: { classId: "C10BX", className: "Lipid modifying agents in combination" } },
+    { minConcept: { name: "atorvastatin" }, rxclassMinConceptItem: { classId: "C10AA", className: "HMG CoA reductase inhibitors" } },
+  ] } },
+  "rxclass/classMembers.json?classId=C10AA&relaSource=ATC&ttys=IN": { drugMemberGroup: { drugMember: [
+    { minConcept: { name: "atorvastatin" } }, { minConcept: { name: "simvastatin" } }, { minConcept: { name: "cerivastatin" } },
+  ] } },
+  "rxclass/class/byRxcui.json?rxcui=1364430&relaSource=ATC": { rxclassDrugInfoList: {} },
   "drugs.json?name=apixaban": { drugGroup: { conceptGroup: [group("SBD", [concept("1364441", "apixaban 5 MG Oral Tablet [Eliquis]", "SBD")])] } },
 };
 
@@ -42,6 +50,7 @@ export const COSTPLUS_ITEMS = [
   { medication_name: "Atorvastatin", brand_name: "Lipitor", brand_generic: "Generic", strength: "20mg", form: "Tablet", unit_billing_price: "$0.0137", url: "https://www.costplusdrugs.com/medications/atorvastatin-20mg-tablet/" },
   { medication_name: "Atorvastatin", brand_name: "Lipitor", brand_generic: "Generic", strength: "40mg", form: "Tablet", unit_billing_price: "$0.0224", url: "https://www.costplusdrugs.com/medications/atorvastatin-40mg-tablet/" },
   { medication_name: "Amlodipine-Atorvastatin", brand_name: "Caduet", brand_generic: "Generic", strength: "5-20mg", form: "Tablet", unit_billing_price: "$0.50", url: "x" },
+  { medication_name: "Simvastatin", brand_name: "Zocor", brand_generic: "Generic", strength: "20mg", form: "Tablet", unit_billing_price: "$0.0115", url: "https://www.costplusdrugs.com/medications/simvastatin-20mg-tablet/" },
   { medication_name: "Metoprolol Tartrate", brand_name: "Lopressor", brand_generic: "Generic", strength: "50mg", form: "Tablet", unit_billing_price: "$0.0150", url: "x" },
   { medication_name: "Metoprolol-Hydrochlorothiazide", brand_name: "Lopressor HCT", brand_generic: "Generic", strength: "50-25mg", form: "Tablet", unit_billing_price: "$0.7369", url: "x" },
   { medication_name: "Tirosint (Levothyroxine Sodium)", brand_name: "", brand_generic: "Brand", strength: "50mcg", form: "Carton of 30 Capsules", unit_billing_price: "$1.7250", url: "x" },

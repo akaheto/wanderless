@@ -109,3 +109,17 @@ test("if RxNorm itself is down, the search fails loudly", async () => {
   };
   await assert.rejects(searchPrices("Lipitor", { fetchJson }), /HTTP 503/);
 });
+
+test("same-class options: other drugs in the drug's own class that Cost Plus sells", async () => {
+  const r = await searchPrices("atorvastatin", { fetchJson: fakeFetchJson() });
+  assert.equal(r.alternatives.className, "HMG CoA reductase inhibitors");
+  assert.deepEqual(r.alternatives.items.map((x) => x.name), ["simvastatin"], "itself and drugs Cost Plus lacks are left out");
+  assert.equal(r.alternatives.items[0].perUnit, 0.0115);
+  assert.ok(r.sources.every((s) => s.ok));
+});
+
+test("a drug with no class listed gets no options, and no error", async () => {
+  const r = await searchPrices("eliqus", { fetchJson: fakeFetchJson() });
+  assert.equal(r.alternatives, null);
+  assert.ok(r.sources.every((s) => s.ok));
+});

@@ -57,6 +57,7 @@ for (const name of names) {
     drugs.push({
       drug: { found: true, generic, ingredients, brands, products: [...new Set(products.map((p) => p.strengthKey))].map((strengthKey) => ({ strengthKey })) },
       offers: res.offers,
+      alternatives: res.alternatives,
     });
   }
   for (const alias of [key, name.toLowerCase(), ...res.drug.brands.map((b) => b.toLowerCase())]) index[alias] ??= i;

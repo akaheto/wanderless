@@ -27,14 +27,17 @@ pills (30 / 60 / 90), and press **Check prices**. Misspellings are usually corre
 ## Run it in the cloud (Vercel, password-protected)
 
 Live at **https://medication-price-check.vercel.app** (Vercel project
-`medication-price-check`). Your browser asks for a password once; **any user name works**.
+`medication-price-check`). It shows a one-field sign-in page; the right password keeps that
+browser signed in for 30 days. **Sign out on this device** is at the bottom of the page.
 
-- The password is the `APP_PASSWORD` environment variable. To change it: Vercel →
+- The password is the `APP_PASSWORD` environment variable. Changing it signs every device
+  out. To change it: Vercel →
   `medication-price-check` → Settings → Environment Variables → `APP_PASSWORD` → Edit →
   Save, then Deployments → the latest one → ⋯ → **Redeploy**. A new value only takes
   effect after a redeploy.
 - If `APP_PASSWORD` is ever missing, the site shows nothing but a "locked" message. It
   never runs open.
+- After 10 wrong passwords from one address, sign-in pauses for 15 minutes.
 - Every address, including the page's own files, goes through the password check
   (`vercel.json` sends all requests to `api/app.mjs`).
 - Vercel's own "Password Protection" setting is a paid add-on and isn't used.
@@ -84,8 +87,19 @@ Quick tips per site:
 - **Her BCBS plan**: log in at the website printed on her card → Pharmacy → price a
   medication. That shows her actual copay.
 
-Logged prices are saved in that browser only (localStorage). Use **Copy summary** to
-text the best options to her.
+Logged prices are saved in that browser only. To use them on another phone, press
+**Make a share link** under "Prices you found" and send the link (text or email). Opening
+it on the other phone (after signing in) offers to add the prices. The prices travel
+inside the link itself and are never stored on the server. On the snapshot page, paste
+the link into **Got a link from the other phone?** instead. **Copy summary** makes a
+short text of the best options for her.
+
+### Cheaper options to ask her doctor about
+
+When other drugs in the same class (WHO ATC class, from NIH RxClass) cost less per pill
+at Cost Plus than the cheapest version of her drug, the page lists them. For example,
+Gemtesa lists generic oxybutynin, solifenacin and mirabegron. They are not substitutes:
+doses and how they work differ, so only her doctor can say whether one fits.
 
 ## Medicare Part B + BCBS: read this before paying cash
 
@@ -120,20 +134,22 @@ browser. Rebuild it every month or so, because prices change weekly.
 ## Development
 
 ```bash
-npm test     # 28 tests, no network needed (recorded API responses)
+npm test     # 36 tests, no network needed (recorded API responses)
 ```
 
 ```
 server.mjs            local web server (uses lib/app.mjs)
 api/app.mjs           Vercel function (uses lib/app.mjs)
-lib/app.mjs           request handler + password check
+lib/app.mjs           request handler, sign-in page and 30-day session cookie
 lib/rxnorm.mjs        brand ↔ generic, spelling, strengths
 lib/costplus.mjs      Cost Plus catalog (cached 1 h) and matching
 lib/nadac.mjs         latest weekly NADAC file, filtered by name
 lib/strength.mjs      "10 MG" / "10mg" / "10-20 MG" → one comparable key
+lib/alternatives.mjs  same-class drugs that Cost Plus sells (NIH RxClass)
 lib/search.mjs        runs all sources, reports each one's success or error
 public/index.html     the page (live and snapshot)
 public/sites.js       links for the coupon sites and pharmacies
+public/login.html     the sign-in page
 scripts/build-snapshot.mjs
 ```
 

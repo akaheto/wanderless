@@ -5,6 +5,7 @@ import { fetchJson as realFetchJson } from "./http.mjs";
 import { resolveDrug } from "./rxnorm.mjs";
 import { costPlusCatalog, matchCostPlus } from "./costplus.mjs";
 import { nadacOffers } from "./nadac.mjs";
+import { sameClassOptions } from "./alternatives.mjs";
 
 export const SOURCES = [
   {
@@ -38,5 +39,14 @@ export async function searchPrices(query, { fetchJson = realFetchJson, now = Dat
       : { id: s.id, name: s.name, ok: false, error: r.reason?.message || String(r.reason) };
   });
   const offers = settled.flatMap((r) => (r.status === "fulfilled" ? r.value.offers : []));
-  return { drug, offers, sources, generatedAt: new Date(now).toISOString() };
+
+  // Same-class options need the Cost Plus catalog; if that or RxClass fails, say so.
+  let alternatives = null;
+  try {
+    const { items } = await costPlusCatalog(ctx);
+    alternatives = await sameClassOptions(drug, items, ctx);
+  } catch (err) {
+    sources.push({ id: "rxclass", name: "Same-class options (NIH RxClass)", ok: false, error: err?.message || String(err) });
+  }
+  return { drug, offers, alternatives, sources, generatedAt: new Date(now).toISOString() };
 }

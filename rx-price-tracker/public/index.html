@@ -66,6 +66,13 @@ th{font-size:14px;color:var(--mute)}td.r,th.r{text-align:right}
 .empty{padding:28px;border:1.5px dashed var(--line);border-radius:14px;color:var(--mute)}
 details{border-top:1px solid var(--line);padding:12px 0}summary{cursor:pointer;font-weight:700;min-height:32px}
 ul{padding-left:20px;margin:6px 0}li{margin:4px 0;max-width:70ch}
+.alts{margin-top:22px;border:1.5px solid var(--line);border-radius:14px;padding:16px 18px}
+.alts h3{font-size:19px;margin-bottom:6px}.alts ul{list-style:none;padding:0;margin:10px 0 0}
+.alts li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;padding:10px 0;border-top:1px solid var(--line);max-width:none}
+.alts .warn{font-size:15px;color:var(--mute);margin:0}
+.banner{background:var(--amberbg);border-bottom:2px solid var(--amber)}.banner .wrap{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.share{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}.share input{font-size:15px}
+.saved{display:flex;flex-wrap:wrap;gap:6px 4px;align-items:center;margin:4px 0 14px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;opacity:0;transition:opacity .2s}
 .toast.on{opacity:1}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}.bar i{transition:none}}
@@ -93,6 +100,10 @@ ul{padding-left:20px;margin:6px 0}li{margin:4px 0;max-width:70ch}
 </div></header>
 
 <main>
+<section class="band banner" id="importBand" hidden><div class="wrap" aria-live="polite">
+  <p id="importText" style="margin:0"></p>
+  <button type="button" id="importYes">Add them</button><button type="button" class="ghost" id="importNo">No thanks</button>
+</div></section>
 <section class="band" id="resultBand"><div class="wrap" id="result">
   <div class="empty">Search above to see prices. Try <button class="link" data-try="Lipitor 20 mg">Lipitor 20 mg</button>, <button class="link" data-try="metformin">metformin</button> or <button class="link" data-try="Eliquis">Eliquis</button>.</div>
 </div></section>
@@ -105,6 +116,7 @@ ul{padding-left:20px;margin:6px 0}li{margin:4px 0;max-width:70ch}
 
 <section class="band" id="logBand" hidden><div class="wrap">
   <h2>Prices you found</h2>
+  <div class="saved" id="savedList"></div>
   <form class="logform" id="logForm">
     <div><label for="lSite">Where</label><input id="lSite" list="siteNames" required placeholder="GoodRx – Walgreens"></div>
     <div><label for="lStrength">Strength</label><select id="lStrength"></select></div>
@@ -116,6 +128,15 @@ ul{padding-left:20px;margin:6px 0}li{margin:4px 0;max-width:70ch}
   <datalist id="siteNames"></datalist>
   <div id="logTable"></div>
   <p style="margin-top:12px"><button class="ghost" id="copyBtn" type="button">Copy summary to text her</button></p>
+  <div class="share">
+    <h3>Use these prices on another phone</h3>
+    <p class="small mute">Prices you log are saved on this device only. Make a link that carries all of them (every medication), send it to her or to yourself, and open it on the other phone. Nothing is stored on the server.</p>
+    <p><button class="ghost" id="shareBtn" type="button">Make a share link</button></p>
+    <div id="shareOut" hidden><label for="shareLink">Link (copied, ready to paste in a text or email)</label><input id="shareLink" readonly></div>
+    <details style="margin-top:10px"><summary>Got a link from the other phone? Paste it here</summary>
+      <div class="logform" style="margin-top:8px"><div style="grid-column:1/-1"><label for="pasteLink">Shared link</label><input id="pasteLink" placeholder="https://…#import=…"></div><div><button type="button" id="pasteBtn">Add these prices</button></div></div>
+    </details>
+  </div>
 </div></section>
 
 <section class="band panel"><div class="wrap">
@@ -143,6 +164,7 @@ ul{padding-left:20px;margin:6px 0}li{margin:4px 0;max-width:70ch}
 <footer class="band"><div class="wrap small mute" id="sourcesBox">
   <p><b>Where the numbers come from.</b> Names: NIH RxNorm. Prices: Mark Cuban Cost Plus Drugs' public price list (pharmacy fee + shipping added per their published formula; confirm at checkout). Yardstick: Medicaid NADAC, the average a pharmacy pays to buy the drug, updated weekly. Coupon-site prices are only what you enter. This is a shopping aid, not medical advice. Never switch or split a medication without asking her doctor or pharmacist.</p>
   <div id="sourceStatus"></div>
+  <form method="post" action="/logout" id="signOut" hidden><button class="link" type="submit">Sign out on this device</button></form>
 </div></footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -180,6 +202,7 @@ function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add
 async function lookup(raw) {
   if (!SNAP) {
     const r = await fetch("/api/search?q=" + encodeURIComponent(raw));
+    if (r.status === 401) { location.reload(); throw new Error("Signed out. Reloading to sign in again…"); }
     const body = await r.json().catch(() => ({ error: `Server answered HTTP ${r.status}` }));
     if (!r.ok) throw new Error(body.error || `Server answered HTTP ${r.status}`);
     return body;
@@ -194,7 +217,7 @@ async function lookup(raw) {
   const drug = { ...hit.drug, query: name, strengthHintKey: hint ? hint.replace(/(\d)-(\d)/g, "$1/$2") : null };
   drug.queriedBrand = hit.drug.brands.find((b) => b.toLowerCase() === n) || hit.drug.brands.find((b) => n.startsWith(b.toLowerCase() + " ")) || null;
   drug.matchedAs = drug.queriedBrand ? "brand" : "generic";
-  return { drug, offers: hit.offers, sources: SNAP.sources, generatedAt: SNAP.generatedAt };
+  return { drug, offers: hit.offers, alternatives: hit.alternatives || null, sources: SNAP.sources, generatedAt: SNAP.generatedAt };
 }
 
 // ---------- manual log ----------
@@ -259,8 +282,86 @@ function render() {
     ? `<div class="yard"><b>Yardstick:</b> pharmacies pay about ${yardG ? `<b class="num">${usd(yardG.perUnit * qty)}</b> for ${qty} generic` : ""}${yardG && yardB ? " and " : ""}${yardB ? `<b class="num">${usd(yardB.perUnit * qty)}</b> for ${qty} brand-name` : ""} <span class="small mute">(NADAC, ${esc(state.res.sources?.find((s) => s.id === "nadac")?.asOf || "")})</span>. A cash price within a few dollars of this is a good deal.</div>`
     : "";
   const rows = ranked.map((o) => `<div class="row ${o.kind}"><div><b>${esc(o.seller)}</b>${o.brandOrGeneric ? `<span class="badge">${esc(o.brandOrGeneric)}</span>` : ""}${o.mailOrder ? '<span class="badge">mail order</span>' : ""}<div class="small mute">${esc(o.description)}${o.kind === "manual" ? ` · ${esc(o.feeNote)}${o.total && qty !== getLog().find((e) => e.id === o.id)?.qty ? " (scaled to " + qty + ")" : ""}` : ""}</div></div><div class="bar" aria-hidden="true"><i style="width:${Math.max(3, (o.total / max) * 100).toFixed(1)}%"></i></div><div class="price num">${usd(o.total)}${o.url ? `<div class="small"><a href="${esc(o.url)}" target="_blank" rel="noopener">view</a></div>` : ""}</div></div>`).join("");
-  box.innerHTML = `${who}${chips}${tag}${yardHtml}<div class="rows">${rows || ""}</div>${ranked.length < 3 ? '<p class="hint">Few prices so far. The coupon sites below usually add several local options.</p>' : ""}`;
+  box.innerHTML = `${who}${chips}${tag}${yardHtml}<div class="rows">${rows || ""}</div>${ranked.length < 3 ? '<p class="hint">Few prices so far. The coupon sites below usually add several local options.</p>' : ""}${altsHtml(qty)}`;
   renderLogForm(keys);
+}
+
+// Same-class drugs that cost less per pill than the cheapest version of this one found so
+// far (any strength). Shown as questions for her doctor, never as a recommendation.
+function altsHtml(qty) {
+  const a = state.res.alternatives;
+  if (!a || !a.items?.length) return "";
+  const known = [...state.res.offers, ...manualOffers()].filter((o) => o.kind !== "benchmark" || o.brandOrGeneric === "Generic").map((o) => o.perUnit).filter((n) => n > 0);
+  const nadacAll = state.res.offers.filter((o) => o.kind === "benchmark").map((o) => o.perUnit);
+  const current = known.length ? Math.min(...known) : nadacAll.length ? Math.min(...nadacAll) : Infinity;
+  const cheaper = a.items.filter((x) => x.perUnit < current * 0.8);
+  if (!cheaper.length) return "";
+  return `<div class="alts"><h3>Cheaper options to ask her doctor about</h3><p class="warn">Other drugs in the same class (${esc(a.className)}) that cost less per pill at Cost Plus. They are not swaps: they work differently, doses don't match one-for-one, and some won't suit her. Only her doctor can say whether one would work.</p><ul>${cheaper.map((x) => `<li><div><b>${esc(x.name)}</b>${x.generic ? '<span class="badge">Generic</span>' : '<span class="badge">Brand</span>'}<div class="small mute">${esc(x.product)} · <a href="${esc(x.url)}" target="_blank" rel="noopener">view</a></div></div><div class="price num" style="text-align:right">${usd(x.perUnit * qty + x.fixedFees)}<div class="small mute">for ${qty}, incl. fees</div></div></li>`).join("")}</ul></div>`;
+}
+
+// ---------- sharing between phones ----------
+function allLogs() {
+  const out = {};
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k.startsWith("rxp:log:")) continue;
+      const entries = JSON.parse(localStorage.getItem(k)) || [];
+      if (entries.length) out[k.slice(8)] = { name: entries.find((e) => e.drugName)?.drugName || k.slice(8).replace(/-/g, " "), entries };
+    }
+  } catch { /* storage unavailable: nothing saved to share */ }
+  return out;
+}
+const toB64 = (str) => { const bytes = new TextEncoder().encode(str); let bin = ""; bytes.forEach((b) => (bin += String.fromCharCode(b))); return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+const fromB64 = (b) => new TextDecoder().decode(Uint8Array.from(atob(b.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)));
+const str = (v, max) => (typeof v === "string" && v.length <= max ? v : null);
+function cleanEntry(e) {
+  const qty = Number(e?.qty), price = Number(e?.price);
+  const out = { id: str(e?.id, 24), drugName: str(e?.drugName, 80) || undefined, site: str(e?.site, 80), strengthKey: e?.strengthKey === null ? null : str(e?.strengthKey, 30), qty, price, note: str(e?.note ?? "", 200) ?? "", date: /^\d{4}-\d{2}-\d{2}$/.test(e?.date) ? e.date : null };
+  return out.id && out.site && out.date && out.strengthKey !== undefined && qty >= 1 && qty <= 10000 && price >= 0 && price <= 100000 ? out : null;
+}
+function parseShare(text) {
+  const m = String(text || "").match(/#import=([A-Za-z0-9_-]{1,12000})/);
+  if (!m) throw new Error("That doesn't look like a share link from this site.");
+  const data = JSON.parse(fromB64(m[1]));
+  if (data?.v !== 1 || typeof data.logs !== "object") throw new Error("That share link is from a different version or is damaged.");
+  const logs = {};
+  for (const [slug, v] of Object.entries(data.logs).slice(0, 200)) {
+    if (!/^[a-z0-9-]{1,80}$/.test(slug)) continue;
+    const entries = (Array.isArray(v?.entries) ? v.entries : []).slice(0, 200).map(cleanEntry).filter(Boolean);
+    if (entries.length) logs[slug] = { name: str(v.name, 80) || slug, entries };
+  }
+  return logs;
+}
+let pendingImport = null;
+function offerImport(text) {
+  try { pendingImport = parseShare(text); } catch (err) { toast(err.message); return; }
+  const n = Object.values(pendingImport).reduce((s, v) => s + v.entries.length, 0);
+  if (!n) { toast("That link has no prices in it."); return; }
+  $("importText").textContent = `This link has ${n} price${n === 1 ? "" : "s"} for ${Object.values(pendingImport).map((v) => v.name).join(", ")}. Add them to this device?`;
+  $("importBand").hidden = false;
+  $("importYes").focus();
+}
+function applyImport() {
+  let added = 0;
+  for (const [slug, v] of Object.entries(pendingImport || {})) {
+    const have = store.get("log:" + slug, []);
+    const ids = new Set(have.map((e) => e.id));
+    const fresh = v.entries.filter((e) => !ids.has(e.id));
+    added += fresh.length;
+    if (!store.set("log:" + slug, [...have, ...fresh])) { toast("This browser won't save prices, so they can't be added."); return; }
+  }
+  pendingImport = null;
+  $("importBand").hidden = true;
+  toast(added ? `Added ${added} price${added === 1 ? "" : "s"}` : "You already had all of these");
+  renderSaved();
+  if (state.res) render();
+}
+function renderSaved() {
+  const logs = allLogs();
+  const names = Object.values(logs);
+  $("savedList").innerHTML = names.length ? `<span class="small mute">Saved on this device:</span> ${names.map((v) => `<button class="link" data-try="${esc(v.name)}">${esc(v.name)} (${v.entries.length})</button>`).join(" ")}` : "";
+  if (names.length) $("logBand").hidden = false;
 }
 
 function renderSites(drug) {
@@ -326,7 +427,7 @@ document.addEventListener("click", (e) => {
   if (t.dataset.try) run(t.dataset.try);
   else if (t.dataset.k) { state.strength = t.dataset.k; render(); }
   else if (t.dataset.log) { $("lSite").value = t.dataset.log + " – "; $("logBand").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); $("lSite").focus(); }
-  else if (t.dataset.del) { store.set(logKey(state.res.drug), getLog().filter((x) => x.id !== t.dataset.del)); render(); }
+  else if (t.dataset.del) { store.set(logKey(state.res.drug), getLog().filter((x) => x.id !== t.dataset.del)); render(); renderSaved(); }
 });
 $("logForm").addEventListener("submit", (e) => {
   e.preventDefault();
@@ -334,13 +435,25 @@ $("logForm").addEventListener("submit", (e) => {
   const qty = Number($("lQty").value), price = Number($("lPrice").value);
   if (!(qty > 0) || !(price >= 0)) return;
   const d = new Date();
-  const entry = { id: String(d.getTime()), site: $("lSite").value.trim(), strengthKey: $("lStrength").value || null, qty, price, note: $("lNote").value.trim(), date: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` };
+  const entry = { id: String(d.getTime()), drugName: state.res.drug.generic || state.res.drug.query, site: $("lSite").value.trim(), strengthKey: $("lStrength").value || null, qty, price, note: $("lNote").value.trim(), date: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` };
   if (!store.set(logKey(state.res.drug), [...getLog(), entry])) toast("This browser won't save it. It stays only until you close the page.");
   $("lPrice").value = $("lNote").value = "";
   if (entry.strengthKey) state.strength = entry.strengthKey;
   render();
+  renderSaved();
   toast("Price added");
 });
+$("shareBtn").addEventListener("click", async () => {
+  const logs = allLogs();
+  if (!Object.keys(logs).length) { toast("Log a price first. There's nothing to share yet."); return; }
+  const link = (SNAP ? "" : location.origin + location.pathname) + "#import=" + toB64(JSON.stringify({ v: 1, logs }));
+  $("shareLink").value = link;
+  $("shareOut").hidden = false;
+  try { await navigator.clipboard.writeText(link); toast("Link copied"); } catch { $("shareLink").select(); toast("Copy the link from the box"); }
+});
+$("pasteBtn").addEventListener("click", () => offerImport($("pasteLink").value));
+$("importYes").addEventListener("click", applyImport);
+$("importNo").addEventListener("click", () => { pendingImport = null; $("importBand").hidden = true; });
 $("copyBtn").addEventListener("click", async () => {
   if (!state.res) return;
   const qty = qtyNow(), sel = state.strength, d = state.res.drug;
@@ -354,6 +467,12 @@ if (SNAP) {
   $("mode").classList.add("snap");
   $("known").innerHTML = Object.keys(SNAP.index).sort().map((k) => `<option value="${esc(k)}">`).join("");
 }
+if (!SNAP) $("signOut").hidden = false;
+if (location.hash.startsWith("#import=")) {
+  offerImport(location.hash);
+  history.replaceState(null, "", location.pathname);
+}
+renderSaved();
 const savedQty = store.get("qty", null);
 if (savedQty) { $("qty").value = savedQty; $("qtyOtherBox").hidden = savedQty !== "other"; }
 renderRecent();
